@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-In%20Development-orange" alt="Project Status: In Development" />
+  <img src="https://img.shields.io/badge/Status-Live%20Demo-brightgreen" alt="Project Status: Live Demo" />
   <img src="https://img.shields.io/badge/Frontend-React%20%7C%20TypeScript-blue" alt="Frontend: React and TypeScript" />
   <img src="https://img.shields.io/badge/Backend-Node.js%20%7C%20Express-green" alt="Backend: Node.js and Express" />
   <img src="https://img.shields.io/badge/Database-PostgreSQL-336791" alt="Database: PostgreSQL" />
@@ -404,15 +404,15 @@ The intended deployment setup is:
 ### Deployment Checklist
 
 - [x] Create and configure the production PostgreSQL database
-- [ ] Set production environment variables
+- [x] Set production environment variables
 - [x] Apply Prisma migrations safely
 - [x] Deploy the backend API
 - [x] Configure production CORS
 - [x] Deploy the frontend
 - [x] Set the frontend API URL (`VITE_API_URL`) and redeploy
 - [x] Verify the health endpoint
-- [ ] Test transaction and budget operations
-- [ ] Confirm no secrets are exposed in the repository
+- [x] Test transaction and budget operations
+- [x] Confirm no secrets are exposed in the repository
 
 Current deployment status:
 
@@ -420,7 +420,9 @@ Current deployment status:
 - **Database:** Supabase PostgreSQL in `eu-west-1`, with both Prisma migrations applied.
 - **Frontend:** https://spendwise-ashen-xi.vercel.app — Vercel project `spend_wise`, Root Directory `frontend`.
 
-Do not treat the application as fully deployed until the checks above pass.
+The production deployment was verified on 25 December 2026: transactions, budgets, and the dashboard work against the live database.
+
+**This is a public demo with sample data.** SpendWise has no authentication, so anyone with the URL can read, change, and delete every record. Do not enter real financial data until user accounts are added. Budgets can be created, edited, and deleted through the API; the Budgets page currently only displays them.
 
 ### Production deployment notes
 
