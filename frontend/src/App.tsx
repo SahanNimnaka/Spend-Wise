@@ -28,14 +28,18 @@ import {
 } from "recharts";
 
 import { getApiErrorMessage } from "./api/client";
+import { BudgetModal } from "./components/BudgetModal";
+import { useBudgets } from "./hooks/useBudgets";
 import { useDashboardData } from "./hooks/useDashboardData";
 import { useTransactions } from "./hooks/useTransactions";
+import { deleteBudget } from "./services/budgets";
 import {
   createTransaction,
   deleteTransaction,
   updateTransaction,
 } from "./services/transactions";
 import type {
+  Budget,
   BudgetOverviewCategory,
   CreateTransactionPayload,
   Transaction,
@@ -72,6 +76,16 @@ type FeedbackMessage = {
   message: string;
 };
 
+type BudgetFormState = {
+  budget: Budget | null;
+  category: string;
+};
+
+// The API compares budget categories without case or surrounding spaces.
+function categoryKey(category: string): string {
+  return category.trim().toLowerCase();
+}
+
 function App() {
   const [activePage, setActivePage] = useState("Overview");
   const [search, setSearch] = useState("");
@@ -84,6 +98,12 @@ function App() {
     error: dashboardError,
     reload: reloadDashboard,
   } = useDashboardData(period);
+  const {
+    items: budgets,
+    isLoading: isBudgetsLoading,
+    error: budgetsError,
+    reload: reloadBudgets,
+  } = useBudgets(period);
   const {
     items: transactions,
     total: transactionTotal,
@@ -105,6 +125,7 @@ function App() {
   const [feedback, setFeedback] = useState<FeedbackMessage | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [budgetForm, setBudgetForm] = useState<BudgetFormState | null>(null);
   const submittingRef = useRef(false);
 
   const periodLabel = formatPeriodLabel(period);
@@ -120,6 +141,17 @@ function App() {
   const categoryOptions = CATEGORY_OPTIONS.includes(newCategory)
     ? CATEGORY_OPTIONS
     : [newCategory, ...CATEGORY_OPTIONS];
+
+  const budgetsByCategory = new Map(
+    budgets.map((budget) => [categoryKey(budget.category), budget]),
+  );
+  const unbudgetedCategories = CATEGORY_OPTIONS.filter(
+    (category) => !budgetsByCategory.has(categoryKey(category)),
+  );
+  const canAddBudget =
+    !isBudgetsLoading &&
+    budgetsError === null &&
+    unbudgetedCategories.length > 0;
 
   function formatSummaryValue(value: string | undefined): string {
     if (value !== undefined) {
@@ -305,12 +337,119 @@ function App() {
     }
   }
 
+  function openBudgetForm(budget: Budget | null, category: string): void {
+    setOpenMenuId(null);
+    setBudgetForm({ budget, category });
+  }
+
+  function getBudgetFormCategories(category: string): string[] {
+    return unbudgetedCategories.includes(category)
+      ? unbudgetedCategories
+      : [category, ...unbudgetedCategories];
+  }
+
+  async function reloadBudgetData(): Promise<void> {
+    await Promise.all([reloadBudgets(), reloadDashboard()]);
+  }
+
+  function handleBudgetSaved(message: string): void {
+    setBudgetForm(null);
+    setFeedback({ kind: "success", message });
+    void reloadBudgetData();
+  }
+
+  async function handleDeleteBudget(budget: Budget): Promise<void> {
+    setOpenMenuId(null);
+
+    if (
+      !window.confirm(
+        `Delete the ${budget.category} budget for ${periodLabel}? Your transactions are kept.`,
+      )
+    ) {
+      return;
+    }
+
+    setDeletingId(budget.id);
+
+    try {
+      await deleteBudget(budget.id);
+      setFeedback({ kind: "success", message: "Budget deleted." });
+      await reloadBudgetData();
+    } catch (error) {
+      setFeedback({
+        kind: "error",
+        message: getApiErrorMessage(error),
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   const navigation = [
     { label: "Overview", icon: LayoutDashboard },
     { label: "Transactions", icon: ArrowLeftRight },
     { label: "Budgets", icon: Target },
     { label: "Wallets", icon: Wallet },
   ];
+
+  function renderBudgetActions(
+    category: BudgetOverviewCategory,
+  ): React.ReactElement | null {
+    if (activePage !== "Budgets" || budgetsError !== null) {
+      return null;
+    }
+
+    const budget = budgetsByCategory.get(categoryKey(category.category));
+
+    if (budget === undefined) {
+      return category.hasBudget || isBudgetsLoading ? null : (
+        <button
+          type="button"
+          className="text-button"
+          aria-label={`Set budget for ${category.category}`}
+          onClick={() => openBudgetForm(null, category.category)}
+        >
+          Set budget
+        </button>
+      );
+    }
+
+    const isMenuOpen = openMenuId === budget.id;
+
+    return (
+      <div className="row-action-wrap" data-row-actions>
+        <button
+          type="button"
+          className="row-action-button"
+          aria-label={`Actions for ${budget.category} budget`}
+          aria-expanded={isMenuOpen}
+          onClick={() => setOpenMenuId(isMenuOpen ? null : budget.id)}
+          disabled={deletingId === budget.id}
+        >
+          <MoreHorizontal size={16} />
+        </button>
+        {isMenuOpen && (
+          <div className="row-action-menu" role="menu">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => openBudgetForm(budget, budget.category)}
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="danger"
+              onClick={() => void handleDeleteBudget(budget)}
+            >
+              Delete
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   function renderBudgetItem(
     budget: BudgetOverviewCategory,
@@ -335,9 +474,12 @@ function App() {
             <span className={`budget-color ${color}`} />
             <span>{budget.category}</span>
           </div>
-          <strong>
-            {budget.hasBudget ? `${Math.round(percentage)}%` : "No budget"}
-          </strong>
+          <div className="budget-item-side">
+            <strong>
+              {budget.hasBudget ? `${Math.round(percentage)}%` : "No budget"}
+            </strong>
+            {renderBudgetActions(budget)}
+          </div>
         </div>
         <div className="progress-track">
           <div
@@ -479,9 +621,28 @@ function App() {
               </p>
             </div>
 
-            <button className="primary-button" onClick={openCreateForm}>
-              <Plus size={18} /> Add transaction
-            </button>
+            <div className="welcome-actions">
+              {activePage === "Budgets" && (
+                <button
+                  className="primary-button"
+                  onClick={() => openBudgetForm(null, unbudgetedCategories[0])}
+                  disabled={!canAddBudget}
+                  title={
+                    !isBudgetsLoading && unbudgetedCategories.length === 0
+                      ? "Every category already has a budget this month."
+                      : undefined
+                  }
+                >
+                  <Plus size={18} /> Add budget
+                </button>
+              )}
+              <button
+                className={`primary-button ${activePage === "Budgets" ? "secondary" : ""}`}
+                onClick={openCreateForm}
+              >
+                <Plus size={18} /> Add transaction
+              </button>
+            </div>
           </section>
 
           {feedback !== null && (
@@ -508,6 +669,19 @@ function App() {
                 type="button"
                 className="feedback-retry"
                 onClick={() => void reloadDashboard()}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {activePage === "Budgets" && budgetsError !== null && (
+            <div className="feedback-banner error" role="alert">
+              <span>Budgets cannot be changed right now. {budgetsError}</span>
+              <button
+                type="button"
+                className="feedback-retry"
+                onClick={() => void reloadBudgets()}
               >
                 Retry
               </button>
@@ -545,8 +719,8 @@ function App() {
                 </span>
               </div>
               <p className="demo-note">
-                Budget limits are read from the budgets API. This dashboard does
-                not yet include budget create, edit, or delete controls.
+                The monthly limit is the total of your category budgets. Add,
+                edit, or delete them on the Budgets page.
               </p>
             </section>
           ) : (
@@ -1121,6 +1295,17 @@ function App() {
             </form>
           </section>
         </div>
+      )}
+
+      {budgetForm !== null && (
+        <BudgetModal
+          budget={budgetForm.budget}
+          initialCategory={budgetForm.category}
+          categoryOptions={getBudgetFormCategories(budgetForm.category)}
+          period={period}
+          onClose={() => setBudgetForm(null)}
+          onSaved={handleBudgetSaved}
+        />
       )}
     </div>
   );

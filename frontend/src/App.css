@@ -458,6 +458,23 @@ select:focus-visible {
   transform: none;
 }
 
+.primary-button.secondary {
+  color: #168b64;
+  background: #ffffff;
+  border-color: #cfe5da;
+  box-shadow: none;
+}
+
+.primary-button.secondary:hover {
+  background: #f4faf7;
+}
+
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -758,8 +775,13 @@ select:focus-visible {
   color: #58665e;
 }
 
-.budget-name + strong,
-.budget-item-top > strong {
+.budget-item-side {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.budget-item-side > strong {
   color: #44534a;
   font-size: 10px;
 }
