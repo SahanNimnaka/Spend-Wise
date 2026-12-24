@@ -98,11 +98,8 @@ Add screenshots of the actual application here.
 | Git and GitHub | Version control and source code hosting |
 | npm | Dependency management |
 | Postman | API testing |
-| Vercel | Frontend deployment |
-| Render | Backend deployment |
+| Vercel | Frontend and backend deployment |
 | Supabase | Managed PostgreSQL hosting |
-
-*Deployment providers should be updated to match the actual production setup.*
 
 ## Architecture
 
@@ -178,8 +175,8 @@ Install the following before running SpendWise locally:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/SahanNimnaka/SpendWise.git
-cd SpendWise
+git clone https://github.com/SahanNimnaka/Spend-Wise.git
+cd Spend-Wise
 ```
 
 ### 2. Install Frontend Dependencies
@@ -364,7 +361,7 @@ The backend exposes a REST API for frontend communication.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/health` | Check backend service status |
+| `GET` | `/health`, `/api/health` | Check backend service status (does not check the database) |
 
 ## Testing and Quality Checks
 
@@ -407,28 +404,28 @@ The intended deployment setup is:
 - [ ] Create and configure the production PostgreSQL database
 - [ ] Set production environment variables
 - [ ] Apply Prisma migrations safely
-- [ ] Deploy the backend API
+- [x] Deploy the backend API
 - [ ] Configure production CORS
 - [x] Deploy the frontend
 - [ ] Set the frontend API URL (`VITE_API_URL`) and redeploy
-- [ ] Verify the health endpoint
+- [x] Verify the health endpoint
 - [ ] Test transaction and budget operations
 - [ ] Confirm no secrets are exposed in the repository
 
 Current deployment status:
 
-- **Frontend:** https://spendwise-mauve-tau.vercel.app — Vercel project `spendwise`, Root Directory `frontend`, Git-connected to `main`.
-- **Backend API:** Not deployed yet.
-- **Database:** Not provisioned yet.
+- **Backend API:** https://spendwise-api-theta.vercel.app — Vercel project `spendwise-api`, Root Directory `backend`. `/health` and `/api/health` respond.
+- **Database:** Not connected. Data endpoints return `503 DATABASE_UNAVAILABLE` until `DATABASE_URL` is set and the migrations are applied.
+- **Frontend:** Vercel project `spend_wise`. The former address, `spendwise-mauve-tau.vercel.app`, no longer resolves to a deployment. `VITE_API_URL` and `FRONTEND_ORIGIN` must use the current production addresses.
 
-The frontend page loads, but data features show an error because `VITE_API_URL` is not set and the backend does not exist yet. Do not treat the application as fully deployed until the backend and database are live and the checks above pass.
+Do not treat the application as fully deployed until the checks above pass.
 
 ### Production deployment notes
 
-- The backend is deployed as a separate Vercel project with Root Directory `backend`, Framework Preset `Other`, Build Command disabled via `buildCommand: null`, blank Output Directory, and Install Command `npm ci --include=dev`. Vercel detects `api/index.ts` as a serverless function. Do not configure a custom Build Command in the dashboard.
-- `backend/api/index.ts` exports the Express app as the serverless handler. `src/server.ts` is used only for local long-running development and must not be the Vercel entry point.
-- `backend/vercel.json` routes every request to the serverless entry. Vercel preserves the original request URL across rewrites, so Express sees `/api/...` and `/health` unchanged.
-- The `postinstall` script generates Prisma Client during dependency installation. The existing `vercel-build` script is retained but is not used as Vercel's Build Command.
+- The backend is a separate Vercel project with Root Directory `backend` and Install Command `npm ci --include=dev`. `backend/vercel.json` sets the Express framework preset and `outputDirectory: "dist"`.
+- Vercel runs `vercel-build` (`prisma generate`, then `tsc`) and serves the Express app exported by `dist/app.js`. `src/server.ts` is used only for local long-running development.
+- Keep `outputDirectory` set to `dist`. Without it, Vercel compiles `src/app.ts` again with its own module resolution, picks Helmet's CommonJS typings, and fails with `TS2349`.
+- The `postinstall` script generates Prisma Client during dependency installation.
 - Pin the backend Vercel project to Node.js `22.x` for Prisma stability.
 - Run `npm run prisma:migrate:deploy` manually against the production database from a trusted machine using the Supabase Session pooler URL. Never run `prisma migrate dev`, `migrate reset`, or `db push` against production, and never run migrations during the Vercel build.
 - Set `FRONTEND_ORIGIN` in the backend Vercel project to the exact frontend production origin. Only one origin is allowed.
