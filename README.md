@@ -416,7 +416,7 @@ Current deployment status:
 
 - **Backend API:** https://spendwise-api-theta.vercel.app — Vercel project `spendwise-api`, Root Directory `backend`. `/health` and `/api/health` respond.
 - **Database:** Not connected. Data endpoints return `503 DATABASE_UNAVAILABLE` until `DATABASE_URL` is set and the migrations are applied.
-- **Frontend:** Vercel project `spend_wise`. The former address, `spendwise-mauve-tau.vercel.app`, no longer resolves to a deployment. `VITE_API_URL` and `FRONTEND_ORIGIN` must use the current production addresses.
+- **Frontend:** https://spendwise-ashen-xi.vercel.app — Vercel project `spend_wise`, Root Directory `frontend`.
 
 Do not treat the application as fully deployed until the checks above pass.
 
