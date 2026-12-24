@@ -401,13 +401,13 @@ The intended deployment setup is:
 
 ### Deployment Checklist
 
-- [ ] Create and configure the production PostgreSQL database
+- [x] Create and configure the production PostgreSQL database
 - [ ] Set production environment variables
-- [ ] Apply Prisma migrations safely
+- [x] Apply Prisma migrations safely
 - [x] Deploy the backend API
-- [ ] Configure production CORS
+- [x] Configure production CORS
 - [x] Deploy the frontend
-- [ ] Set the frontend API URL (`VITE_API_URL`) and redeploy
+- [x] Set the frontend API URL (`VITE_API_URL`) and redeploy
 - [x] Verify the health endpoint
 - [ ] Test transaction and budget operations
 - [ ] Confirm no secrets are exposed in the repository
@@ -415,7 +415,7 @@ The intended deployment setup is:
 Current deployment status:
 
 - **Backend API:** https://spendwise-api-theta.vercel.app — Vercel project `spendwise-api`, Root Directory `backend`. `/health` and `/api/health` respond.
-- **Database:** Not connected. Data endpoints return `503 DATABASE_UNAVAILABLE` until `DATABASE_URL` is set and the migrations are applied.
+- **Database:** Supabase PostgreSQL in `eu-west-1`, with both Prisma migrations applied.
 - **Frontend:** https://spendwise-ashen-xi.vercel.app — Vercel project `spend_wise`, Root Directory `frontend`.
 
 Do not treat the application as fully deployed until the checks above pass.
