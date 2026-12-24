@@ -422,7 +422,7 @@ Current deployment status:
 
 The production deployment was verified on 25 December 2026: transactions, budgets, and the dashboard work against the live database.
 
-**This is a public demo with sample data.** SpendWise has no authentication, so anyone with the URL can read, change, and delete every record. Do not enter real financial data until user accounts are added. Budgets can be created, edited, and deleted through the API; the Budgets page currently only displays them.
+**This is a public demo with sample data.** SpendWise has no authentication, so anyone with the URL can read, change, and delete every record. Do not enter real financial data until user accounts are added. Budgets for the current month can be added, edited, and deleted on the Budgets page.
 
 ### Production deployment notes
 
