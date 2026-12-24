@@ -286,6 +286,8 @@ http://localhost:5173
 
 For the managed database, use the Supabase **Transaction pooler** connection string (port `6543`, with `?pgbouncer=true&connection_limit=1`) for the Vercel serverless runtime. Run Prisma migrations with the **Session pooler** connection string (port `5432`) instead. Supabase's direct connection is IPv6-only unless the paid IPv4 add-on is enabled.
 
+The backend adds `pgbouncer=true` (and `connection_limit=1` when no limit is given) to any `DATABASE_URL` on port `6543`, because Prisma fails intermittently on a transaction pooler without it.
+
 `VITE_API_URL` is embedded at build time. Set it in the Vercel project settings, not in committed source, and redeploy after changing it.
 
 ## Database
